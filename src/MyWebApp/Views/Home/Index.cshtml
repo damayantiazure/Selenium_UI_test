@@ -1,0 +1,24 @@
+@{
+    Layout = null;
+}
+
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Azure Web App + Selenium Sample</title>
+  </head>
+  <body>
+    <h1 id="welcome">Welcome to the sample app</h1>
+    <button id="greet">Get Greeting</button>
+    <div id="greeting"></div>
+
+    <script>
+      document.getElementById('greet').addEventListener('click', async () => {
+        const res = await fetch('/api/hello');
+        const json = await res.json();
+        document.getElementById('greeting').textContent = json.message;
+      });
+    </script>
+  </body>
+</html>

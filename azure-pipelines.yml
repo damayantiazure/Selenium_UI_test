@@ -1,0 +1,73 @@
+trigger:
+  branches:
+    include:
+      - main
+
+variables:
+  buildConfiguration: 'Release'
+  azureSubscription: '$(AZURE_SERVICE_CONNECTION)'
+  webAppName: '$(AZURE_WEBAPP_NAME)'
+  appProject: 'src/MyWebApp/MyWebApp.csproj'
+  testProject: 'tests/MyWebApp.UI.Tests/MyWebApp.UI.Tests.csproj'
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+  inputs:
+    packageType: 'sdk'
+    version: '8.0.x'
+  displayName: 'Install .NET 8 SDK'
+
+- script: |
+    dotnet restore
+  displayName: 'dotnet restore'
+
+- script: |
+    dotnet build --configuration $(buildConfiguration) $(appProject)
+  displayName: 'dotnet build web app'
+
+- script: |
+    dotnet publish $(appProject) -c $(buildConfiguration) -o $(Build.ArtifactStagingDirectory)/publish
+  displayName: 'dotnet publish web app'
+
+# Start the published app in background and run Selenium tests
+- script: |
+  echo Starting web app
+  ASPNETCORE_URLS=http://localhost:5000 dotnet $(Build.ArtifactStagingDirectory)/publish/MyWebApp.dll &
+  APP_PID=$!
+    echo "App started with PID $APP_PID"
+
+    echo "Waiting for app to listen on port 5000"
+    for i in {1..30}; do
+      if curl -sSf http://localhost:5000/ > /dev/null; then
+        echo "App is up"
+        break
+      fi
+      echo "Waiting... ($i)"
+      sleep 1
+    done
+
+    echo Running tests
+    export TEST_BASE_URL=http://localhost:5000
+    dotnet test $(testProject) -c $(buildConfiguration) --logger "trx;LogFileName=test_results.trx"
+
+    echo Stopping app
+    kill $APP_PID || true
+  displayName: 'Run Selenium UI tests'
+
+- task: ArchiveFiles@2
+  inputs:
+    rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/publish'
+    includeRootFolder: false
+    archiveType: 'zip'
+    archiveFile: '$(Build.ArtifactStagingDirectory)/site.zip'
+    replaceExistingArchive: true
+  displayName: 'Archive published app'
+
+- task: AzureWebApp@1
+  inputs:
+    azureSubscription: '$(azureSubscription)'
+    appName: '$(webAppName)'
+    package: '$(Build.ArtifactStagingDirectory)/site.zip'
+  displayName: 'Deploy to Azure Web App'
