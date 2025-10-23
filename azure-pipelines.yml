@@ -14,6 +14,7 @@ pool:
   vmImage: 'ubuntu-latest'
 
 steps:
+- task: UseDotNet@2
   inputs:
     packageType: 'sdk'
     version: '8.0.x'
@@ -33,9 +34,9 @@ steps:
 
 # Start the published app in background and run Selenium tests
 - script: |
-  echo Starting web app
-  ASPNETCORE_URLS=http://localhost:5000 dotnet $(Build.ArtifactStagingDirectory)/publish/MyWebApp.dll &
-  APP_PID=$!
+    echo Starting web app
+    ASPNETCORE_URLS=http://localhost:5000 dotnet $(Build.ArtifactStagingDirectory)/publish/MyWebApp.dll &
+    APP_PID=$!
     echo "App started with PID $APP_PID"
 
     echo "Waiting for app to listen on port 5000"
@@ -56,18 +57,5 @@ steps:
     kill $APP_PID || true
   displayName: 'Run Selenium UI tests'
 
-- task: ArchiveFiles@2
-  inputs:
-    rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/publish'
-    includeRootFolder: false
-    archiveType: 'zip'
-    archiveFile: '$(Build.ArtifactStagingDirectory)/site.zip'
-    replaceExistingArchive: true
-  displayName: 'Archive published app'
 
-- task: AzureWebApp@1
-  inputs:
-    azureSubscription: '$(azureSubscription)'
-    appName: '$(webAppName)'
-    package: '$(Build.ArtifactStagingDirectory)/site.zip'
-  displayName: 'Deploy to Azure Web App'
+
