@@ -1,0 +1,10 @@
+schemaVersion: 0.0.1
+isProduction: false
+accountableOwners:
+  directOwners:
+  - dbhuyan@microsoft.com
+  - bincyk@microsoft.com
+routing:
+  defaultAreaPath:
+    org: workshopsdev
+    path: devopsoh55683
